@@ -1,5 +1,7 @@
 # hpo-optuna-bench
 
+[![ci](https://github.com/sn77mrk/hpo-optuna-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/sn77mrk/hpo-optuna-bench/actions/workflows/ci.yml)
+
 A hyperparameter-optimisation benchmark built on [Optuna](https://optuna.org). It tunes a gradient-boosting classifier
 (scikit-learn `HistGradientBoostingClassifier`, six hyperparameters) on three small classification tasks and asks four questions,
 each answered with many seeded repeats and bootstrap intervals instead of one lucky run:
@@ -10,6 +12,16 @@ each answered with many seeded repeats and bootstrap intervals instead of one lu
 | B2 | Does pruning help at the same *compute* budget? | TPE without pruning vs median pruner vs Hyperband, equal budget of training steps |
 | B3 | What does accuracy cost in model size? | multi-objective (log loss, leaves), random vs TPE vs NSGA-II, scored by hypervolume |
 | B4 | Which hyperparameters mattered? | fANOVA importances from a TPE study per task |
+
+## Results at a glance
+
+165 studies, 5,967 trials ([full report](results/REPORT.md)):
+
+- **No sampler beat random search.** With 30 trials and 6 studies per cell, every interval of the difference includes zero, for TPE, multivariate TPE and Sobol on all three tasks.
+- **Pruning started more trials but did not find a better model** on `breast_cancer`: 59.5 trials instead of 30 with Hyperband, best loss 0.0575 vs 0.0563 without pruning.
+- **The best validation score flatters:** on `breast_cancer` the winner's validation loss is 0.06 and its test loss 0.16.
+
+![Best loss so far by sampler](results/b1_samplers.png)
 
 ## How it is set up
 
@@ -29,7 +41,7 @@ python scripts/run_benchmark.py --jobs 4 --seeds 10 --trials 40     # your own s
 ```
 
 Open `results/REPORT.md` (figures are PNG files next to it; every trial is in `results/all_trials.csv`).
-The report is written by your own run; this README deliberately contains no result numbers.
+A new run overwrites the report; the numbers above come from the committed one.
 
 ## Layout
 
@@ -38,9 +50,9 @@ hpobench/   tasks.py      tasks and the train/test separation
             objective.py  search space, stepwise objective, test evaluation
             study.py      samplers, pruners, step-budget stopping, trial tables
             analysis.py   best-so-far curves, bootstrap, Mann-Whitney, Pareto front, hypervolume
-scripts/    run_benchmark.py  the four experiments and the report;  publish_to_github.sh
+scripts/    run_benchmark.py  the four experiments and the report
 tests/      23 tests
-ci/ci.yml   copy to .github/workflows/ (publish_to_github.sh does it)
+.github/     CI: tests and a quick run on every push
 ```
 
 ## Tests worth reading
